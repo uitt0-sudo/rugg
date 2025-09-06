@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RugPredict – Pump.fun Rug Predictor ()</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --sol-a:#00FFA3; --sol-b:#14F195; --sol-c:#9945FF;
+  }
+  *{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .glass{background:rgba(255,255,255,.05);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08)}
+  .pill{background:linear-gradient(90deg,var(--sol-a),var(--sol-c));color:#0b1424}
+  .shadow-soft{box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .badge{border:1px solid rgba(255,255,255,.14); padding:.2rem .55rem; border-radius:999px; font-size:.75rem}
+  .pulse{animation:pulse 2s infinite}
+  @keyframes pulse{0%{opacity:.6}50%{opacity:1}100%{opacity:.6}}
+  .spin{animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen selection:bg-emerald-400/30">
+<!-- top glow -->
+<div class="pointer-events-none fixed -top-40 -left-40 w-[45rem] h-[45rem] rounded-full blur-3xl opacity-25" style="background:radial-gradient(circle at 30% 30%, #9945FF, transparent 60%)"></div>
+<div class="pointer-events-none fixed -bottom-40 -right-40 w-[45rem] h-[45rem] rounded-full blur-3xl opacity-25" style="background:radial-gradient(circle at 70% 70%, #00FFA3, transparent 60%)"></div>
+
+<header class="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <!-- Logo -->
+      <svg width="36" height="36" viewBox="0 0 256 256" class="drop-shadow">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14F195"/><stop offset="50%" stop-color="#00FFA3"/><stop offset="100%" stop-color="#9945FF"/></linearGradient></defs>
+        <circle cx="128" cy="110" r="70" fill="url(#g)" opacity=".22"></circle>
+        <circle cx="128" cy="110" r="64" fill="#0f172a" stroke="#1f2937" stroke-width="6"></circle>
+        <rect x="76" y="120" width="104" height="40" rx="8" fill="#f97316" stroke="#0f172a" stroke-width="6"></rect>
+        <rect x="90" y="130" width="76" height="20" rx="4" fill="#fdba74"></rect>
+        <circle cx="108" cy="92" r="10" fill="white" opacity=".25"></circle>
+      </svg>
+      <div class="text-xl md:text-2xl font-extrabold">RugPredict</div>
+      <span class="badge text-emerald-300 bg-emerald-400/10"></span>
+    </div>
+    <nav class="hidden md:flex items-center gap-6 text-slate-300">
+      <a href="#market" class="hover:text-white">Market</a>
+      <a href="#predict" class="hover:text-white">Predict</a>
+      <a href="#leaderboard" class="hover:text-white">Leaderboard</a>
+      <a href="#docs" class="hover:text-white">How it works</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <button id="connectBtn" class="pill px-4 py-2 rounded-full font-semibold shadow-soft active:scale-95 transition">Connect ()</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 py-12 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+      <div>
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">
+          Bet on the <span class="text-transparent bg-clip-text" style="background:linear-gradient(90deg,var(--sol-a),var(--sol-c))">Rug</span> before it pulls.
+        </h1>
+        <p class="mt-5 text-slate-300 text-lg">
+          A playful <b>pump.fun</b> prediction market. Pick <em>Rug</em> vs <em>Not Rug</em>, stake coins, and see if you can read the tea leaves.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="#predict" class="pill px-5 py-3 rounded-full font-semibold shadow-soft active:scale-95">Start Predicting</a>
+          <a href="#docs" class="px-5 py-3 rounded-full font-semibold glass active:scale-95">How it works</a>
+        </div>
+        <div class="mt-6 text-sm text-slate-400">Connected as: <span id="addr" class="font-mono">—</span> • Balance: <span id="bal" class="font-mono">1000.00</span> RP</div>
+      </div>
+      <div class="glass rounded-2xl p-6 border-white/10 shadow-soft">
+        <div class="flex items-center justify-between">
+          <div class="font-bold text-xl">Live Market Heat</div>
+          <div class="badge bg-amber-400/10 text-amber-300">Simulated</div>
+        </div>
+        <div class="mt-4 h-40 relative">
+          <svg id="spark" viewBox="0 0 600 160" class="w-full h-full"></svg>
+        </div>
+        <div class="mt-2 text-xs text-slate-400">Higher = ruggier market mood</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARKET / TOKENS -->
+  <section id="market" class="py-12">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl md:text-3xl font-bold">Trending pump.fun tokens</h2>
+        <div class="text-sm text-slate-400"> data – odds based on simulated risk</div>
+      </div>
+      <div class="flex items-center gap-2 mb-4">
+        <input id="search" placeholder="Search token or CA…" class="w-full max-w-md bg-slate-900/80 border border-white/10 rounded-xl px-3 py-3 outline-none placeholder:text-slate-500"/>
+        <button id="refresh" class="glass px-3 py-3 rounded-xl active:scale-95">Refresh</button>
+      </div>
+      <div id="cards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+  </section>
+
+  <!-- PREDICT PANEL -->
+  <section id="predict" class="py-12">
+    <div class="max-w-7xl mx-auto px-4 grid lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 glass rounded-2xl p-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xl font-bold">Place a Prediction</h3>
+          <span id="selBadge" class="badge hidden"></span>
+        </div>
+        <div class="mt-4 grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-sm text-slate-400">Token Contract</label>
+            <input id="caInput" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-3 py-3 mt-1 outline-none" placeholder="Paste CA or pick a card"/>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mt-6 md:mt-0">
+            <button id="pickSafe" class="px-3 py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/20">Not Rug</button>
+            <button id="pickRug" class="px-3 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/20">Rug</button>
+          </div>
+        </div>
+        <div class="mt-4 grid md:grid-cols-3 gap-4">
+          <div>
+            <label class="text-sm text-slate-400">Your Stake (RP)</label>
+            <input id="stake" type="number" min="1" value="25" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-3 py-3 mt-1 outline-none"/>
+          </div>
+          <div>
+            <label class="text-sm text-slate-400">Odds</label>
+            <div id="odds" class="mt-1 px-3 py-3 rounded-xl bg-white/5 border border-white/10">—</div>
+          </div>
+          <div>
+            <label class="text-sm text-slate-400">Potential Payout</label>
+            <div id="payout" class="mt-1 px-3 py-3 rounded-xl bg-white/5 border border-white/10">—</div>
+          </div>
+        </div>
+        <div class="mt-5 flex items-center gap-3">
+          <button id="place" class="pill px-5 py-3 rounded-full font-semibold shadow-soft active:scale-95">Place Prediction</button>
+          <div class="text-sm text-slate-400"> – stored locally</div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center justify-between">
+          <div class="font-bold">Open Predictions</div>
+          <button id="clearPos" class="text-xs badge hover:bg-white/10">Clear</button>
+        </div>
+        <div id="positions" class="mt-3 space-y-3 text-sm"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD / ACTIVITY -->
+  <section id="leaderboard" class="py-12">
+    <div class="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-6">
+      <div class="glass rounded-2xl p-6">
+        <div class="font-bold mb-3">Top Predictors ()</div>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between bg-slate-900/50 border border-white/10 rounded-xl p-3">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full" style="background:linear-gradient(135deg,var(--sol-a),var(--sol-c))"></div><div><div class="font-semibold">0x…8F2</div><div class="text-xs text-slate-400">52 picks</div></div></div>
+            <div class="text-emerald-300 font-bold">91%</div>
+          </div>
+          <div class="flex items-center justify-between bg-slate-900/50 border border-white/10 rounded-xl p-3">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full" style="background:linear-gradient(135deg,#22d3ee,#38bdf8)"></div><div><div class="font-semibold">0x…1A9</div><div class="text-xs text-slate-400">47 picks</div></div></div>
+            <div class="text-emerald-300 font-bold">88%</div>
+          </div>
+          <div class="flex items-center justify-between bg-slate-900/50 border border-white/10 rounded-xl p-3">
+            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full" style="background:linear-gradient(135deg,#f59e0b,#f97316)"></div><div><div class="font-semibold">0x…B77</div><div class="text-xs text-slate-400">39 picks</div></div></div>
+            <div class="text-emerald-300 font-bold">84%</div>
+          </div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <div class="font-bold mb-3">Recent Activity</div>
+        <div id="feed" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCS -->
+  <section id="docs" class="py-12">
+    <div class="max-w-7xl mx-auto px-4 glass rounded-2xl p-6">
+      <h3 class="text-xl font-bold">How it works ()</h3>
+      <p class="mt-2 text-slate-300">
+        We simulate a risk score per token using on‑chain style heuristics (LP %, holder spread, flags). Odds are derived
+        from that score: high risk ⇒ better payout for “Rug”, low risk ⇒ better payout for “Not Rug”. This page does not
+        connect to mainnet; everything is local and reversible.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="py-10 border-t border-white/10">
+  <div class="max-w-7xl mx-auto px-4 flex items-center justify-between text-slate-400 text-sm">
+    <div class="flex items-center gap-2">
+      <svg width="18" height="18" viewBox="0 0 256 256"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14F195"/><stop offset="100%" stop-color="#9945FF"/></linearGradient></defs><circle cx="128" cy="110" r="60" fill="url(#gg)" opacity=".25"></circle><circle cx="128" cy="110" r="54" fill="#0f172a" stroke="#1f2937" stroke-width="6"></circle></svg>
+      RugPredict •
+    </div>
+    <div class="flex gap-4">
+      <a class="hover:text-white" href="#docs">Docs</a>
+      <a class="hover:text-white" href="#leaderboard">Leaderboard</a>
+      <a class="hover:text-white" href="#predict">Predict</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ---------- UTIL ----------
+function rng(seed){ let t=seed; return ()=> (t = (t*1664525 + 1013904223) % 4294967296) / 4294967296; }
+function seededFrom(str){ let h=0; for(let i=0;i<str.length;i++){ h=(h<<5)-h+str.charCodeAt(i); h|=0; } return Math.abs(h)||1; }
+function fmt(n){ return Number(n).toFixed(2); }
+function el(tag, cls="", html=""){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+
+// ---------- STATE ----------
+const state = {
+  addr: localStorage.getItem("rp_addr") || "Not connected",
+  bal: Number(localStorage.getItem("rp_bal") || 1000),
+  feed: JSON.parse(localStorage.getItem("rp_feed") || "[]"),
+  positions: JSON.parse(localStorage.getItem("rp_positions") || "[]"),
+  selected: null, // {name, ca, risk, oddsRug, oddsSafe}
+};
+
+// ---------- DOM REFS ----------
+const addrEl = document.getElementById("addr");
+const balEl = document.getElementById("bal");
+const cardsEl = document.getElementById("cards");
+const feedEl = document.getElementById("feed");
+const caInput = document.getElementById("caInput");
+const selBadge = document.getElementById("selBadge");
+const oddsEl = document.getElementById("odds");
+const payoutEl = document.getElementById("payout");
+const stakeInput = document.getElementById("stake");
+const positionsEl = document.getElementById("positions");
+
+// ---------- INIT ----------
+addrEl.textContent = state.addr;
+balEl.textContent = fmt(state.bal);
+
+// sparkline
+(function drawSpark(){
+  const svg = document.getElementById("spark");
+  const N = 40, w = 600, h = 160, pad=10;
+  let y = []; let r = rng(Date.now()%100000);
+  for(let i=0;i<N;i++) y.push(50 + Math.sin(i/3)*20 + (r()-0.5)*20);
+  const max = Math.max(...y), min = Math.min(...y);
+  const scaleX = i => pad + i*( (w-2*pad)/(N-1) );
+  const scaleY = v => h - pad - ( (v-min)/(max-min) )*(h-2*pad);
+  const d = y.map((v,i)=> (i===0?`M ${scaleX(i)},${scaleY(v)}`:`L ${scaleX(i)},${scaleY(v)}`)).join(" ");
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${getComputedStyle(document.documentElement).getPropertyValue('--sol-a')}"/>
+        <stop offset="100%" stop-color="${getComputedStyle(document.documentElement).getPropertyValue('--sol-c')}"/>
+      </linearGradient>
+    </defs>
+    <path d="${d}" stroke="url(#s)" stroke-width="5" fill="none"/>
+  `;
+})();
+
+// ---------- TOKENS (DEMO) ----------
+const TOKENS = [
+  { name:"PILL", ca:"9xP1LL…rX" },
+  { name:"DOGX", ca:"5DoGX…LM" },
+  { name:"MOON", ca:"4Moon…AA" },
+  { name:"BAG",  ca:"7BAGx…TT" },
+  { name:"KOL",  ca:"3KoL1…PP" },
+  { name:"ZOOM", ca:"2Zoom…QQ" },
+  { name:"ORNG", ca:"6OrNg…77" },
+  { name:"HYPE", ca:"8Hyp3…88" },
+  { name:"RIZZ", ca:"2R1zz…CC" },
+];
+function riskFor(ca){
+  const seed = seededFrom(ca);
+  const r = rng(seed);
+  const dev = Math.round(r()*100);
+  const lp = Math.round(r()*100);
+  const flags = Math.round(r()*100);
+  const spread = Math.round(r()*100);
+  // higher => riskier
+  const risk = Math.round(dev*0.25 + (100-lp)*0.3 + flags*0.25 + (100-spread)*0.2);
+  return Math.max(5, Math.min(95, risk));
+}
+function buildOdds(risk){
+  // convert risk (0..100) to fair odds for Rug vs Not Rug with juice
+  const pRug = risk/100;
+  const pSafe = 1-pRug;
+  const juice = 0.08;
+  const oRug = 1/Math.max(0.01,pRug+juice);
+  const oSafe = 1/Math.max(0.01,pSafe+juice);
+  return {rug:oRug, safe:oSafe};
+}
+function riskBadge(risk){
+  if(risk>=70) return '<span class="badge bg-rose-500/20 text-rose-300 border border-rose-400/30">Rug likely</span>';
+  if(risk>=45) return '<span class="badge bg-amber-500/20 text-amber-200 border border-amber-400/30">Risky</span>';
+  return '<span class="badge bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Safer</span>';
+}
+
+function renderCards(list){
+  cardsEl.innerHTML = "";
+  list.forEach(t => {
+    const risk = riskFor(t.ca);
+    const odds = buildOdds(risk);
+    const card = el("div","glass rounded-2xl p-4 border-white/10 shadow-soft");
+    card.innerHTML = `
+      <div class="flex items-center justify-between">
+        <div class="font-bold text-lg">${t.name}</div>
+        ${riskBadge(risk)}
+      </div>
+      <div class="text-xs text-slate-400 mt-1 font-mono">${t.ca}</div>
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <div class="text-xs text-slate-400">Rug</div>
+          <div class="text-xl font-extrabold">${odds.rug.toFixed(2)}x</div>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+          <div class="text-xs text-slate-400">Not Rug</div>
+          <div class="text-xl font-extrabold">${odds.safe.toFixed(2)}x</div>
+        </div>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/20 w-full" data-side="safe">Bet Not Rug</button>
+        <button class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/20 w-full" data-side="rug">Bet Rug</button>
+      </div>
+    `;
+    card.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => selectToken(t, btn.dataset.side));
+    });
+    cardsEl.appendChild(card);
+  });
+}
+renderCards(TOKENS);
+
+// search / refresh
+document.getElementById("search").addEventListener("input", (e)=>{
+  const q = e.target.value.toLowerCase();
+  renderCards(TOKENS.filter(t => t.name.toLowerCase().includes(q) || t.ca.toLowerCase().includes(q)));
+});
+document.getElementById("refresh").addEventListener("click", ()=> renderCards([...TOKENS].sort(()=>Math.random()-0.5)));
+
+// selection
+function selectToken(t, side){
+  const risk = riskFor(t.ca);
+  const odds = buildOdds(risk);
+  state.selected = { ...t, risk, oddsRug:odds.rug, oddsSafe:odds.safe, side: side||null };
+  caInput.value = t.ca;
+  selBadge.classList.remove("hidden");
+  selBadge.textContent = `${t.name} • Risk ${risk}/100`;
+  updateOdds();
+  window.location.hash = "#predict";
+}
+document.getElementById("pickRug").onclick = ()=>{ if(!state.selected) fromInput(); state.selected.side="rug"; updateOdds(); };
+document.getElementById("pickSafe").onclick = ()=>{ if(!state.selected) fromInput(); state.selected.side="safe"; updateOdds(); };
+function fromInput(){
+  const ca = caInput.value.trim() || "-CA-"+Math.floor(Math.random()*9999);
+  const t = { name:"CUSTOM", ca };
+  selectToken(t);
+}
+function updateOdds(){
+  if(!state.selected){ oddsEl.textContent="—"; payoutEl.textContent="—"; return; }
+  const s = state.selected;
+  const odds = s.side==="rug" ? s.oddsRug : s.oddsSafe;
+  const stake = Number(stakeInput.value||0);
+  oddsEl.textContent = `${(odds).toFixed(2)}x (${s.side==="rug"?"Rug":"Not Rug"})`;
+  payoutEl.textContent = (stake*odds).toFixed(2)+" RP";
+}
+
+// place prediction
+document.getElementById("place").addEventListener("click", ()=>{
+  if(!state.selected){ alert("Pick a token and side first."); return; }
+  const stake = Math.max(1, Number(stakeInput.value||0));
+  if(stake>state.bal){ alert("Insufficient RP balance."); return; }
+  const odds = state.selected.side==="rug" ? state.selected.oddsRug : state.selected.oddsSafe;
+  state.bal -= stake;
+  const pos = { id: Date.now(), ...state.selected, stake, odds, status:"open" };
+  state.positions.unshift(pos);
+  state.feed.unshift(`${new Date().toLocaleTimeString()} • You bet ${stake} RP on ${pos.name} (${pos.side}) @ ${pos.odds.toFixed(2)}x`);
+  persist();
+  renderPositions();
+  renderFeed();
+  balEl.textContent = fmt(state.bal);
+});
+
+function renderFeed(){
+  feedEl.innerHTML = state.feed.slice(0,8).map(x=>`<div class="bg-white/5 border border-white/10 rounded-lg px-3 py-2">${x}</div>`).join("");
+}
+function renderPositions(){
+  positionsEl.innerHTML = "";
+  if(state.positions.length===0){
+    positionsEl.appendChild(el("div","text-slate-400","No open predictions."));
+    return;
+  }
+  state.positions.forEach(p=>{
+    const row = el("div","bg-slate-900/50 border border-white/10 rounded-xl p-3");
+    row.innerHTML = `
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="font-semibold">${p.name} <span class="text-xs text-slate-400 font-mono">${p.ca}</span></div>
+          <div class="text-xs text-slate-400">Side: <b>${p.side}</b> • Odds: ${p.odds.toFixed(2)}x • Stake: ${p.stake} RP</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="badge bg-white/5 hover:bg-white/10" data-act="resolve">Simulate Outcome</button>
+          <button class="badge bg-white/5 hover:bg-white/10" data-act="cashout">Cashout (-10%)</button>
+        </div>
+      </div>
+      <div class="mt-2 text-xs text-slate-400" id="status-${p.id}">${p.status}</div>
+    `;
+    row.querySelector('[data-act="resolve"]').onclick = ()=> resolvePosition(p.id);
+    row.querySelector('[data-act="cashout"]').onclick = ()=> cashout(p.id);
+    positionsEl.appendChild(row);
+  });
+}
+function resolvePosition(id){
+  const p = state.positions.find(x=>x.id===id);
+  if(!p || p.status!=="open") return;
+  // probability of rug equals risk/100
+  const prug = p.risk/100;
+  const outcomeRug = Math.random()<prug;
+  const youWin = (p.side==="rug" && outcomeRug) || (p.side==="safe" && !outcomeRug);
+  if(youWin){
+    const win = p.stake * p.odds;
+    state.bal += win;
+    p.status = `✅ Won ${win.toFixed(2)} RP`;
+  }else{
+    p.status = `❌ Lost ${p.stake.toFixed(2)} RP`;
+  }
+  persist(); renderPositions(); balEl.textContent = fmt(state.bal);
+}
+function cashout(id){
+  const p = state.positions.find(x=>x.id===id);
+  if(!p || p.status!=="open") return;
+  const refund = p.stake*0.9;
+  state.bal += refund;
+  p.status = `↩️ Cashed out ${refund.toFixed(2)} RP`;
+  persist(); renderPositions(); balEl.textContent = fmt(state.bal);
+}
+function persist(){
+  localStorage.setItem("rp_bal", state.bal);
+  localStorage.setItem("rp_positions", JSON.stringify(state.positions));
+  localStorage.setItem("rp_feed", JSON.stringify(state.feed));
+}
+
+// clear
+document.getElementById("clearPos").onclick = ()=>{ state.positions=[]; persist(); renderPositions(); };
+
+// connect
+document.getElementById("connectBtn").onclick = ()=>{
+  if(state.addr==="Not connected"){
+    state.addr = "Hk3…pUmP9";
+  } else {
+    state.addr = "Not connected";
+  }
+  addrEl.textContent = state.addr;
+  localStorage.setItem("rp_addr", state.addr);
+};
+
+// odds preview updates
+stakeInput.addEventListener("input", updateOdds);
+caInput.addEventListener("input", ()=>{ state.selected=null; selBadge.classList.add("hidden"); updateOdds(); });
+
+// initial render
+renderFeed();
+renderPositions();
+</script>
+</body>
+</html>
